@@ -9,7 +9,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "jmp.audio-tunnel"
+  moduleName: "jmp.spectral-drift"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
@@ -199,7 +199,7 @@ BarWidget {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "audio-tunnel"
+    WlrLayershell.namespace: "spectral-drift"
     color: "#050512"
 
     IdleInhibitor {
