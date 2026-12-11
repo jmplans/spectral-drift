@@ -6,6 +6,14 @@ Spectral Drift is a music visualizer for the Omarchy top bar. Open the record ic
 
 Spectral Drift runs in Omarchy Shell. **Demo** works without audio capture. **Desktop audio** needs `python3`, `pactl`, and `parec`, and a PulseAudio-compatible playback server such as PipeWire with `pipewire-pulse`. On Arch, the `libpulse` package provides `pactl` and `parec`.
 
+Install and enable Spectral Drift directly from GitHub:
+
+```bash
+omarchy plugin add https://github.com/jmplans/spectral-drift.git --enable
+```
+
+### Install from a local clone
+
 From the repository directory, run:
 
 ```bash
