@@ -1,0 +1,15 @@
+{
+  "title": "Spectral Drift",
+  "demo": "Demo",
+  "live": "Desktop audio",
+  "tunnel": "Tunnel",
+  "clouds": "Clouds",
+  "aurora": "Aurora",
+  "bioluminescence": "Bioluminescence",
+  "gravityWell": "Gravity Well",
+  "switchEffect": "%1 · Space to switch",
+  "fullscreen": "Full screen (F)",
+  "exitFullscreen": "Exit full screen (Esc)",
+  "waiting": "Play something to light up the tunnel",
+  "unavailable": "Audio capture unavailable · Switch to Demo or retry"
+}
