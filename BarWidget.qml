@@ -26,7 +26,6 @@ BarWidget {
 
   property bool captureFailed: false
   property var spectrum: []
-  property real peak: 0
 
   function close() {
     if (!fullScreen) popupOpen = false
@@ -34,13 +33,11 @@ BarWidget {
 
   onPopupOpenChanged: {
     spectrum = []
-    peak = 0
     captureFailed = false
   }
 
   onDemoChanged: {
     spectrum = []
-    peak = 0
     captureFailed = false
   }
 
@@ -55,13 +52,11 @@ BarWidget {
         const values = line.split(" ").map(Number)
         if (values.length !== 48 || !values.every(v => Number.isFinite(v) && v >= 0 && v <= 1)) return
         root.spectrum = values
-        root.peak = Math.max(...values)
       }
     }
     onExited: {
       if (root.popupOpen && !root.demo) {
         root.captureFailed = true
-        root.peak = 0
         root.spectrum = []
       }
     }
@@ -180,8 +175,8 @@ BarWidget {
           anchors.horizontalCenter: parent.horizontalCenter
           anchors.bottom: parent.bottom
           anchors.bottomMargin: Style.space(12)
-          visible: !root.demo && root.peak < 0.025
-          text: strings.t(root.captureFailed ? "unavailable" : "waiting")
+          visible: !root.demo && root.captureFailed
+          text: strings.t("unavailable")
           textFormat: Text.PlainText
           color: "#d2cdeb"
           font.family: Style.font.family
