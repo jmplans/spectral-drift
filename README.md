@@ -48,6 +48,7 @@ Switching effects keeps your selected audio source. Full screen keeps the displa
 | **Aurora** | Bass lifts the curtains, mids shape the folds, and highs send thin streaks through the glow. |
 | **Bioluminescence** | Bass ripples through a field of drifting particles. Mids light up clusters, and highs leave short blue tails. |
 | **Gravity Well** | Bass stretches the orbits around a dark core. Particles spiral back inward as the hit fades, and treble throws off sparks. |
+| **Christmas Snow** | Snow falls past moonlit pines and reflects their warm lights. Strong beats send in gusts, and louder passages drive the snow faster and farther sideways. |
 
 ## Audio and rendering
 
