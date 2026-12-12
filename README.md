@@ -2,6 +2,8 @@
 
 Spectral Drift is a music visualizer for the Omarchy top bar. Open the record icon to watch your desktop audio turn into expanding rings, sunset waves, or drifting particles. Each effect leaves trails that soften and fade as new sounds come in.
 
+![Spectral Drift running on Omarchy](preview.png)
+
 ## Install
 
 Spectral Drift runs in Omarchy Shell. Desktop audio capture needs `python3`, `pactl`, and `parec`, and a PulseAudio-compatible playback server such as PipeWire with `pipewire-pulse`. On Arch, the `libpulse` package provides `pactl` and `parec`.
@@ -17,14 +19,24 @@ omarchy plugin add https://github.com/jmplans/spectral-drift.git --enable
 From the repository directory, run:
 
 ```bash
-plugin_dir="$HOME/.config/omarchy/plugins/jmp.spectral-drift"
+plugin_dir="$HOME/.config/omarchy/plugins/jmplans.spectral-drift"
 install -d "$plugin_dir/i18n"
 install -m 644 BarWidget.qml Tunnel.qml manifest.json spectrum.py LICENSE "$plugin_dir/"
 install -m 644 i18n/en.json "$plugin_dir/i18n/"
 omarchy plugin validate "$plugin_dir"
 omarchy-shell shell reloadPlugins
-omarchy bar put jmp.spectral-drift --section right
+omarchy bar put jmplans.spectral-drift --section right
 ```
+
+## Uninstall
+
+To disable Spectral Drift:
+
+    omarchy plugin disable jmplans.spectral-drift
+
+To remove it completely:
+
+    omarchy plugin remove jmplans.spectral-drift
 
 ## Controls
 
@@ -49,6 +61,7 @@ Detaching and reattaching preserve your selected effect. Full screen returns to 
 | **Bioluminescence** | Bass ripples through a field of drifting particles. Mids light up clusters, and highs leave short blue tails. |
 | **Gravity Well** | Bass stretches the orbits around a dark core. Particles spiral back inward as the hit fades, and treble throws off sparks. |
 | **Christmas Snow** | Snow falls past moonlit pines and reflects their warm lights. Strong beats send in gusts, and louder passages drive the snow faster and farther sideways. |
+| **Rain on Glass** | Droplets gather and slide down the pane, leaving fading trails and bending blurred patches of color. Changes across bass, mids, and treble send more drops down the pane. |
 
 ## Audio and rendering
 
