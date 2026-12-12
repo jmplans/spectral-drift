@@ -12,14 +12,14 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "jmp.spectral-drift"
+  moduleName: "jmplans.spectral-drift"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
   property bool popupOpen: false
   property bool detached: false
   property bool fullScreen: false
-  readonly property var effects: ["tunnel", "clouds", "aurora", "bioluminescence", "gravityWell", "christmasSnow"]
+  readonly property var effects: ["tunnel", "clouds", "aurora", "bioluminescence", "gravityWell", "christmasSnow", "rainGlass"]
   property int effectIndex: 0
   readonly property string effect: effects[effectIndex]
 

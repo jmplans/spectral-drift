@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "jmp.spectral-drift",
+  "id": "jmplans.spectral-drift",
   "name": "Spectral Drift",
   "version": "1.9.3",
-  "author": "jmp",
+  "author": "jmplans",
   "license": "MIT",
-  "description": "A music visualizer with fading spectrum trails and six effects",
+  "description": "A music visualizer with fading spectrum trails and seven effects",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
   "barWidget": {

@@ -24,6 +24,10 @@ Rectangle {
   property real snowKick: -1
   property real snowEnergy: 0
 
+  property var rainDrops: []
+  property real rainTime: -1
+  property real rainSpawnDelay: 0
+
   onRunningChanged: {
     rings = []
     started = Date.now()
@@ -31,12 +35,17 @@ Rectangle {
     bassFloor = 0
     pulse = 0
     lastKick = -1
+    rainTime = -1
+    rainSpawnDelay = 0
     snowTime = -1
     snowKick = -1
     if (running) canvas.requestPaint()
   }
 
   onEffectNameChanged: {
+    rainDrops = []
+    rainTime = -1
+    rainSpawnDelay = 0
     snowflakes = []
     snowTime = -1
     snowRateCarry = 0
@@ -427,6 +436,135 @@ Rectangle {
     }
   }
 
+  function fogLight(ctx, x, y, radius, color) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    glow.addColorStop(0, color)
+    glow.addColorStop(1, "transparent")
+    ctx.fillStyle = glow
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+  }
+
+  function paintRainColors(ctx, width, height, light) {
+    const wash = ctx.createLinearGradient(0, 0, 0, height)
+    wash.addColorStop(0, "#101d2b")
+    wash.addColorStop(0.57, "#40575d")
+    wash.addColorStop(1, "#172833")
+    ctx.fillStyle = wash
+    ctx.fillRect(0, 0, width, height)
+
+    const unit = Math.min(width, height)
+    fogLight(ctx, width * 0.18, height * 0.42, height * 0.58, "#597b81")
+    fogLight(ctx, width * 0.66, height * 0.34, unit * 0.62, Qt.rgba(0.83, 0.48, 0.22, light * 0.63))
+    fogLight(ctx, width * 0.64, height * 0.38, unit * 0.24, Qt.rgba(1, 0.69, 0.35, light * 0.81))
+    fogLight(ctx, width * 0.28, height * 0.62, unit * 0.18, "#a58865")
+    fogLight(ctx, width * 0.79, height * 0.63, unit * 0.15, "#7e9f99")
+    fogLight(ctx, width * 0.61, height * 0.87, unit * 0.31, Qt.rgba(0.78, 0.48, 0.32, light * 0.48))
+  }
+
+  function addRaindrop(y) {
+    rainDrops.push({
+      x: 0.035 + Math.random() * 0.93,
+      y: y,
+      size: 0.22 + Math.pow(Math.random(), 2.25) * 1.83,
+      wait: 0.15 + Math.random() * 2.5,
+      phase: Math.random() * Math.PI * 2,
+      trail: []
+    })
+  }
+
+  function paintRainGlass(ctx, width, height, time) {
+    const first = rainTime < 0
+    const elapsed = first ? 0 : Math.max(0, Math.min(0.05, time - rainTime))
+    rainTime = time
+    const light = 0.74 + Math.min(0.25, pulse * 0.55)
+    const unit = Math.min(width, height)
+    paintRainColors(ctx, width, height, light)
+
+    if (first && rainDrops.length === 0) {
+      for (let i = 0; i < 58; i++) addRaindrop(Math.random())
+    }
+
+    const latest = rings[rings.length - 1]
+    const previous = rings[rings.length - 2]
+    let activity = 0
+    if (latest) {
+      const change = previous ? (
+        Math.abs(latest.bass - previous.bass) +
+        Math.abs(latest.mid - previous.mid) +
+        Math.abs(latest.treble - previous.treble)
+      ) : latest.bass + latest.mid + latest.treble
+      activity = Math.exp(-7 * (time - latest.born))
+        * Math.min(1, latest.bass * 0.32 + latest.mid * 0.65 + latest.treble * 1.15 + change * 2.4)
+    }
+    rainSpawnDelay -= elapsed * (1 + activity * 9)
+    if (rainSpawnDelay <= 0 && rainDrops.length < 132) {
+      addRaindrop(0.015 + Math.random() * 0.09)
+      rainSpawnDelay = 0.12 + Math.random() * 0.56
+    }
+
+    for (let i = rainDrops.length - 1; i >= 0; i--) {
+      const drop = rainDrops[i]
+      const trail = drop.trail
+      const radius = unit * (0.003 + drop.size * 0.013)
+      drop.wait -= elapsed
+      if (drop.wait <= 0) {
+        const speed = (0.022 + drop.size * 0.095) * (1 + Math.min(0.35, pulse))
+        drop.y += elapsed * speed
+        drop.x += elapsed * speed * 0.1 * Math.sin(drop.phase + drop.y * 40)
+        const end = trail[trail.length - 1]
+        if (!end || drop.y - end.y > 0.012) trail.push({x: drop.x, y: drop.y})
+      }
+      if (drop.y > 1.19) {
+        rainDrops.splice(i, 1)
+        continue
+      }
+      while (trail.length > 1 && drop.y - trail[0].y > 0.16) trail.shift()
+
+      ctx.lineCap = "round"
+      for (let point = 1; point < trail.length; point++) {
+        const from = trail[point - 1]
+        const to = trail[point]
+        const distance = (drop.y - to.y) * height
+        if (distance < radius * 2.8) break
+        const freshness = Math.max(0, 1 - (drop.y - from.y) / 0.16)
+        ctx.lineWidth = Math.max(1, radius * 0.7)
+        ctx.strokeStyle = Qt.rgba(0.67, 0.83, 0.89, freshness * 0.12)
+        ctx.beginPath()
+        ctx.moveTo(from.x * width, from.y * height)
+        ctx.lineTo(to.x * width, to.y * height)
+        ctx.stroke()
+      }
+
+      const x = drop.x * width
+      const y = drop.y * height
+      if (y - radius > height) continue
+      ctx.beginPath()
+      ctx.ellipse(x, y, radius, radius * 1.06, 0, 0, Math.PI * 2)
+      ctx.closePath()
+
+      if (drop.size >= 0.72) {
+        ctx.save()
+        ctx.clip()
+        ctx.translate(x - radius * 1.1, y + radius * 1.85)
+        ctx.scale(1.65, 1.9)
+        ctx.translate(-x, -y)
+        paintRainColors(ctx, width, height, light)
+        ctx.restore()
+      } else {
+        ctx.fillStyle = "rgba(160, 205, 220, 0.12)"
+        ctx.fill()
+      }
+
+      ctx.lineWidth = Math.max(0.5, radius * 0.11)
+      ctx.strokeStyle = "rgba(9, 23, 34, 0.34)"
+      ctx.beginPath()
+      ctx.ellipse(x, y, radius * 0.94, radius, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      fogLight(ctx, x - radius * 0.38, y - radius * 0.44, Math.max(0.65, radius * 0.42),
+        "rgba(215, 244, 255, 0.82)")
+    }
+  }
+
   function paintGravityWell(ctx, width, height, time) {
     const extent = Math.min(width, height)
     const centerX = width * 0.5
@@ -573,6 +711,11 @@ Rectangle {
       }
       if (tunnel.effectName === "christmasSnow") {
         paintChristmasSnow(ctx, width, height, time)
+        ctx.restore()
+        return
+      }
+      if (tunnel.effectName === "rainGlass") {
+        paintRainGlass(ctx, width, height, time)
         ctx.restore()
         return
       }
