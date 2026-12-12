@@ -34,10 +34,12 @@ omarchy bar put jmp.spectral-drift --section right
 | Try the visualizer without playing music | Select **Demo** |
 | React to your music or other playback | Select **Desktop audio** |
 | Change effects | Select an effect in the applet or press **Space** to cycle |
+| Detach into a tiled window | Click **Detach** or press **D** in the applet |
+| Reattach to the bar | Click **Return to bar** or press **D** in the tiled window |
 | Enter full screen | Click **Full screen**, press **F** in the applet, or right-click the record icon |
-| Return to the applet | Press **Esc** or click **Exit full screen** |
+| Exit full screen | Press **Esc** or click **Exit full screen** |
 
-Switching effects keeps your selected audio source. Full screen keeps the display awake and pauses automatic locking while it is visible. Exiting full screen releases the idle inhibitor, and manual locking works as usual.
+Detaching and reattaching preserve your selected effect and audio source. Full screen returns to whichever view you opened it from. Switching effects keeps your selected audio source. Full screen keeps the display awake and pauses automatic locking while it is visible. Exiting full screen releases the idle inhibitor, and manual locking works as usual.
 
 ## Effects
 

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Window
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -14,6 +15,7 @@ BarWidget {
   implicitHeight: button.implicitHeight
 
   property bool popupOpen: false
+  property bool detached: false
   property bool fullScreen: false
   property bool demo: true
   readonly property var effects: ["tunnel", "clouds", "aurora", "bioluminescence", "gravityWell", "christmasSnow"]
@@ -29,10 +31,14 @@ BarWidget {
   property real peak: 0
 
   function close() {
-    if (!fullScreen) popupOpen = false
+    if (!fullScreen && !detached) popupOpen = false
   }
 
   onPopupOpenChanged: {
+    if (!popupOpen) {
+      fullScreen = false
+      detached = false
+    }
     spectrum = []
     peak = 0
     captureFailed = false
@@ -88,105 +94,139 @@ BarWidget {
     anchorItem: root
     bar: root.bar
     owner: root
-    open: root.popupOpen && !root.fullScreen
+    open: root.popupOpen && !root.fullScreen && !root.detached
     contentWidth: fittedContentWidth(Style.space(720))
     contentHeight: fittedContentHeight(toolbar.height + effectControls.height + body.spacing * 2 + contentWidth * 0.62)
     onOpenChanged: if (open) Qt.callLater(function() {
       if (popup.open) body.forceActiveFocus()
     })
 
-    Column {
-      id: body
+    Item {
+      id: popupContent
       width: parent.width
+      height: body.height
+    }
+  }
+
+  Window {
+    id: tiledWindow
+    title: strings.t("title")
+    transientParent: null
+    visible: root.popupOpen && root.detached
+    width: 720
+    height: 520
+    color: "#050512"
+    onClosing: root.popupOpen = false
+
+    Item {
+      id: tiledContent
+      anchors.fill: parent
+      anchors.margins: Style.space(12)
+    }
+  }
+
+  Column {
+    id: body
+    parent: root.detached ? tiledContent : popupContent
+    width: parent.width
+    spacing: Style.space(8)
+
+    Shortcut {
+      sequence: "F"
+      enabled: popup.open || (tiledWindow.visible && !root.fullScreen)
+      onActivated: root.fullScreen = true
+    }
+
+    Shortcut {
+      sequence: "Space"
+      autoRepeat: false
+      enabled: popup.open || (tiledWindow.visible && !root.fullScreen)
+      onActivated: root.nextEffect()
+    }
+
+    Shortcut {
+      sequence: "D"
+      autoRepeat: false
+      enabled: popup.open || (tiledWindow.visible && !root.fullScreen)
+      onActivated: root.detached = !root.detached
+    }
+
+    Flow {
+      id: toolbar
+      width: body.width
       spacing: Style.space(8)
 
-      Shortcut {
-        sequence: "F"
-        enabled: popup.open
-        onActivated: root.fullScreen = true
-      }
-
-      Shortcut {
-        sequence: "Space"
-        autoRepeat: false
-        enabled: popup.open
-        onActivated: root.nextEffect()
-      }
-
-      Item {
-        id: toolbar
-        width: body.width
-        height: Math.max(modes.implicitHeight, expand.implicitHeight)
-
-        Row {
-          id: modes
-          anchors.left: parent.left
-          spacing: Style.space(8)
-          Repeater {
-            model: ["demo", "live"]
-            Controls.Button {
-              required property string modelData
-              text: strings.t(modelData)
-              highlighted: root.demo === (modelData === "demo")
-              onClicked: {
-                if (root.captureFailed && modelData === "live") {
-                  root.demo = true
-                  root.demo = false
-                } else {
-                  root.demo = modelData === "demo"
-                }
+      Row {
+        spacing: Style.space(8)
+        Repeater {
+          model: ["demo", "live"]
+          Controls.Button {
+            required property string modelData
+            text: strings.t(modelData)
+            highlighted: root.demo === (modelData === "demo")
+            onClicked: {
+              if (root.captureFailed && modelData === "live") {
+                root.demo = true
+                root.demo = false
+              } else {
+                root.demo = modelData === "demo"
               }
             }
           }
         }
+      }
+      Controls.Button {
+        text: strings.t("fullscreen")
+        onClicked: root.fullScreen = true
+      }
+      Controls.Button {
+        text: strings.t(root.detached ? "reattach" : "detach")
+        onClicked: root.detached = !root.detached
+      }
+    }
+
+    Flow {
+      id: effectControls
+      width: body.width
+      spacing: Style.space(8)
+      Repeater {
+        model: root.effects
         Controls.Button {
-          id: expand
-          anchors.right: parent.right
-          text: strings.t("fullscreen")
-          onClicked: root.fullScreen = true
+          required property string modelData
+          text: strings.t(modelData)
+          highlighted: root.effect === modelData
+          onClicked: root.effectIndex = root.effects.indexOf(modelData)
         }
       }
+    }
 
-      Row {
-        id: effectControls
-        spacing: Style.space(8)
-        Repeater {
-          model: root.effects
-          Controls.Button {
-            required property string modelData
-            text: strings.t(modelData)
-            highlighted: root.effect === modelData
-            onClicked: root.effectIndex = root.effects.indexOf(modelData)
-          }
-        }
+    Rectangle {
+      width: parent.width
+      height: root.detached
+        ? Math.max(0, tiledContent.height - y)
+        : Math.min(width * 0.62, Math.max(0, popup.contentHeight - popup.verticalContentInset - y))
+      color: "#050512"
+      radius: Style.space(10)
+      clip: true
+
+      Tunnel {
+        anchors.fill: parent
+        running: root.popupOpen && !root.fullScreen
+        effectName: root.effect
+        demo: root.demo
+        spectrum: root.spectrum
       }
 
-      Rectangle {
-        width: parent.width
-        height: Math.min(width * 0.62, Math.max(0, popup.contentHeight - popup.verticalContentInset - y))
-        color: "#050512"
-        radius: Style.space(10)
-        clip: true
-
-        Tunnel {
-          anchors.fill: parent
-          running: popup.open
-          effectName: root.effect
-          demo: root.demo
-          spectrum: root.spectrum
-        }
-
-        Text {
-          anchors.horizontalCenter: parent.horizontalCenter
-          anchors.bottom: parent.bottom
-          anchors.bottomMargin: Style.space(12)
-          visible: !root.demo && root.peak < 0.025
-          text: strings.t(root.captureFailed ? "unavailable" : "waiting")
-          textFormat: Text.PlainText
-          color: "#d2cdeb"
-          font.family: Style.font.family
-          font.pixelSize: Style.font.body
-        }
+      Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Style.space(12)
+        visible: !root.demo && root.peak < 0.025
+        text: strings.t(root.captureFailed ? "unavailable" : "waiting")
+        textFormat: Text.PlainText
+        color: "#d2cdeb"
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
       }
     }
   }
