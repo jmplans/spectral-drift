@@ -4,7 +4,7 @@ Spectral Drift is a music visualizer for the Omarchy top bar. Open the record ic
 
 ## Install
 
-Spectral Drift runs in Omarchy Shell. **Demo** works without audio capture. **Desktop audio** needs `python3`, `pactl`, and `parec`, and a PulseAudio-compatible playback server such as PipeWire with `pipewire-pulse`. On Arch, the `libpulse` package provides `pactl` and `parec`.
+Spectral Drift runs in Omarchy Shell. Desktop audio capture needs `python3`, `pactl`, and `parec`, and a PulseAudio-compatible playback server such as PipeWire with `pipewire-pulse`. On Arch, the `libpulse` package provides `pactl` and `parec`.
 
 Install and enable Spectral Drift directly from GitHub:
 
@@ -31,13 +31,13 @@ omarchy bar put jmp.spectral-drift --section right
 | Action | Control |
 | --- | --- |
 | Open the applet | Left-click the record icon on the right side of the bar |
-| Try the visualizer without playing music | Select **Demo** |
-| React to your music or other playback | Select **Desktop audio** |
-| Change effects | Select an effect in the applet or press **Space** to cycle |
-| Enter full screen | Click **Full screen**, press **F** in the applet, or right-click the record icon |
-| Return to the applet | Press **Esc** or click **Exit full screen** |
+| Change effects | Click **Effect cycle** or press **Space** |
+| Detach into a tiled window | Click **Detach window** or press **D** in the applet |
+| Reattach to the bar | Click **Return to bar** or press **D** in the tiled window |
+| Enter full screen | Click **Fullscreen**, press **F** in the applet, or right-click the record icon |
+| Exit full screen | Press **Esc** or click **Exit fullscreen** |
 
-Switching effects keeps your selected audio source. Full screen keeps the display awake and pauses automatic locking while it is visible. Exiting full screen releases the idle inhibitor, and manual locking works as usual.
+Detaching and reattaching preserve your selected effect. Full screen returns to whichever view you opened it from. Full screen keeps the display awake and pauses automatic locking while it is visible. Exiting full screen releases the idle inhibitor, and manual locking works as usual.
 
 ## Effects
 
@@ -52,7 +52,7 @@ Switching effects keeps your selected audio source. Full screen keeps the displa
 
 ## Audio and rendering
 
-Desktop audio reads the monitor of the default playback output selected when capture starts. The local Python helper converts playback into 48 frequency bands and passes those levels to the visualizer. It uses your playback stream and makes no network requests. If you change your default output, switch to **Demo** and back to **Desktop audio** to reconnect.
+Spectral Drift starts listening to desktop audio when you open it. It reads the monitor of the default playback output and waits for sound. The local Python helper converts playback into 48 frequency bands and passes those levels to the visualizer. It uses your playback stream and makes no network requests. If you change your default output, close and reopen Spectral Drift to reconnect.
 
 Full screen renders at 45% of the viewport width and height, with a maximum canvas size of 800 × 450, then scales up to fill the display. The applet renders at its own size.
 

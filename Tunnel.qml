@@ -11,7 +11,6 @@ Rectangle {
     ? Math.min(0.45, 800 / Math.max(1, width), 450 / Math.max(1, height))
     : 1
   property bool running: false
-  property bool demo: true
   property var spectrum: []
   property var rings: []
   property real started: 0
@@ -56,15 +55,6 @@ Rectangle {
     running: tunnel.running
     repeat: true
     onTriggered: canvas.requestPaint()
-  }
-
-  function demoSpectrum(time) {
-    const beat = Math.exp(-6 * ((time * 1.8) % 1))
-    return Array.from({length: 48}, (_, band) => {
-      const bass = beat * Math.exp(-band / 11)
-      const melody = Math.pow(0.5 + 0.5 * Math.sin(band * 0.53 - time * 4), 3)
-      return Math.min(1, bass * 0.8 + melody * 0.5 + 0.06)
-    })
   }
 
   function paintClouds(ctx, width, height, time, lifetime) {
@@ -551,7 +541,7 @@ Rectangle {
       const time = (Date.now() - started) / 1000
       const lifetime = 2.5
       if (time - lastRing >= 0.045) {
-        const bands = demo ? demoSpectrum(time) : spectrum
+        const bands = spectrum
         const bass = bands.length === 48 ? average(bands, 0, 12) : 0
         const mid = bands.length === 48 ? average(bands, 12, 34) : 0
         const treble = bands.length === 48 ? average(bands, 34, 48) : 0

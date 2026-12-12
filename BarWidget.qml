@@ -1,5 +1,8 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Window
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -14,8 +17,8 @@ BarWidget {
   implicitHeight: button.implicitHeight
 
   property bool popupOpen: false
+  property bool detached: false
   property bool fullScreen: false
-  property bool demo: true
   readonly property var effects: ["tunnel", "clouds", "aurora", "bioluminescence", "gravityWell", "christmasSnow"]
   property int effectIndex: 0
   readonly property string effect: effects[effectIndex]
@@ -26,42 +29,72 @@ BarWidget {
 
   property bool captureFailed: false
   property var spectrum: []
-  property real peak: 0
 
   function close() {
-    if (!fullScreen) popupOpen = false
+    if (!fullScreen && !detached) popupOpen = false
   }
 
   onPopupOpenChanged: {
+    if (!popupOpen) {
+      fullScreen = false
+      detached = false
+    }
     spectrum = []
-    peak = 0
-    captureFailed = false
-  }
-
-  onDemoChanged: {
-    spectrum = []
-    peak = 0
     captureFailed = false
   }
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
+  component TextControl: Controls.Button {
+    id: control
+
+    property color labelColor: root.detached || root.fullScreen ? "#f3efff" : Commons.Color.popups.text
+
+    background: null
+    horizontalPadding: Style.space(3)
+    verticalPadding: Style.space(2)
+    hoverEnabled: true
+    focusPolicy: Qt.TabFocus
+
+    contentItem: Text {
+      text: control.text
+      textFormat: Text.PlainText
+      color: control.labelColor
+      opacity: control.down ? 0.65 : 1
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+      font.underline: control.hovered || control.visualFocus
+      verticalAlignment: Text.AlignVCenter
+    }
+  }
+
+  component AudioStatus: Text {
+    anchors.centerIn: parent
+    width: Math.max(0, parent.width - Style.space(24))
+    horizontalAlignment: Text.AlignHCenter
+    wrapMode: Text.WordWrap
+    visible: root.captureFailed
+    text: strings.t("unavailable")
+    textFormat: Text.PlainText
+    color: "#d2cdeb"
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+  }
+
   Process {
-    running: root.popupOpen && !root.demo
+    running: root.popupOpen
     command: ["python3", Qt.resolvedUrl("spectrum.py").toString().replace(/^file:\/\//, "")]
     stdout: SplitParser {
       onRead: function(line) {
-        if (!root.popupOpen || root.demo || line.length > 512) return
+        if (!root.popupOpen || line.length > 512) return
         const values = line.split(" ").map(Number)
         if (values.length !== 48 || !values.every(v => Number.isFinite(v) && v >= 0 && v <= 1)) return
         root.spectrum = values
-        root.peak = Math.max(...values)
       }
     }
     onExited: {
-      if (root.popupOpen && !root.demo) {
+      if (root.popupOpen) {
         root.captureFailed = true
-        root.peak = 0
         root.spectrum = []
       }
     }
@@ -88,105 +121,99 @@ BarWidget {
     anchorItem: root
     bar: root.bar
     owner: root
-    open: root.popupOpen && !root.fullScreen
+    open: root.popupOpen && !root.fullScreen && !root.detached
     contentWidth: fittedContentWidth(Style.space(720))
-    contentHeight: fittedContentHeight(toolbar.height + effectControls.height + body.spacing * 2 + contentWidth * 0.62)
+    contentHeight: fittedContentHeight(footer.implicitHeight + body.spacing + contentWidth * 0.62)
     onOpenChanged: if (open) Qt.callLater(function() {
       if (popup.open) body.forceActiveFocus()
     })
 
-    Column {
-      id: body
+    Item {
+      id: popupContent
       width: parent.width
-      spacing: Style.space(8)
+      height: body.height
+    }
+  }
 
-      Shortcut {
-        sequence: "F"
-        enabled: popup.open
-        onActivated: root.fullScreen = true
+  Window {
+    id: tiledWindow
+    title: strings.t("title")
+    transientParent: null
+    visible: root.popupOpen && root.detached
+    width: 720
+    height: 520
+    color: "#050512"
+    onClosing: root.popupOpen = false
+
+    Item {
+      id: tiledContent
+      anchors.fill: parent
+      anchors.margins: Style.space(12)
+    }
+  }
+
+  Column {
+    id: body
+    parent: root.detached ? tiledContent : popupContent
+    width: parent.width
+    spacing: Style.space(8)
+
+    Shortcut {
+      sequence: "F"
+      enabled: popup.open || (tiledWindow.visible && !root.fullScreen)
+      onActivated: root.fullScreen = true
+    }
+
+    Shortcut {
+      sequence: "Space"
+      autoRepeat: false
+      enabled: popup.open || (tiledWindow.visible && !root.fullScreen)
+      onActivated: root.nextEffect()
+    }
+
+    Shortcut {
+      sequence: "D"
+      autoRepeat: false
+      enabled: popup.open || (tiledWindow.visible && !root.fullScreen)
+      onActivated: root.detached = !root.detached
+    }
+
+    Rectangle {
+      width: parent.width
+      height: Math.max(0, (root.detached ? tiledContent.height : popup.contentHeight - popup.verticalContentInset)
+        - footer.implicitHeight - body.spacing)
+      color: "#050512"
+      radius: Style.space(10)
+      clip: true
+
+      Tunnel {
+        anchors.fill: parent
+        running: root.popupOpen && !root.fullScreen
+        effectName: root.effect
+        spectrum: root.spectrum
       }
 
-      Shortcut {
-        sequence: "Space"
-        autoRepeat: false
-        enabled: popup.open
-        onActivated: root.nextEffect()
+      AudioStatus {}
+    }
+
+    Flow {
+      id: footer
+      width: body.width
+      spacing: Style.space(10)
+
+      TextControl {
+        text: strings.t("switchEffect")
+        onClicked: root.nextEffect()
       }
 
-      Item {
-        id: toolbar
-        width: body.width
-        height: Math.max(modes.implicitHeight, expand.implicitHeight)
-
-        Row {
-          id: modes
-          anchors.left: parent.left
-          spacing: Style.space(8)
-          Repeater {
-            model: ["demo", "live"]
-            Controls.Button {
-              required property string modelData
-              text: strings.t(modelData)
-              highlighted: root.demo === (modelData === "demo")
-              onClicked: {
-                if (root.captureFailed && modelData === "live") {
-                  root.demo = true
-                  root.demo = false
-                } else {
-                  root.demo = modelData === "demo"
-                }
-              }
-            }
-          }
-        }
-        Controls.Button {
-          id: expand
-          anchors.right: parent.right
-          text: strings.t("fullscreen")
-          onClicked: root.fullScreen = true
-        }
+      TextControl {
+        text: strings.t(root.detached ? "reattach" : "detach")
+        onClicked: root.detached = !root.detached
       }
 
-      Row {
-        id: effectControls
-        spacing: Style.space(8)
-        Repeater {
-          model: root.effects
-          Controls.Button {
-            required property string modelData
-            text: strings.t(modelData)
-            highlighted: root.effect === modelData
-            onClicked: root.effectIndex = root.effects.indexOf(modelData)
-          }
-        }
-      }
-
-      Rectangle {
-        width: parent.width
-        height: Math.min(width * 0.62, Math.max(0, popup.contentHeight - popup.verticalContentInset - y))
-        color: "#050512"
-        radius: Style.space(10)
-        clip: true
-
-        Tunnel {
-          anchors.fill: parent
-          running: popup.open
-          effectName: root.effect
-          demo: root.demo
-          spectrum: root.spectrum
-        }
-
-        Text {
-          anchors.horizontalCenter: parent.horizontalCenter
-          anchors.bottom: parent.bottom
-          anchors.bottomMargin: Style.space(12)
-          visible: !root.demo && root.peak < 0.025
-          text: strings.t(root.captureFailed ? "unavailable" : "waiting")
-          textFormat: Text.PlainText
-          color: "#d2cdeb"
-          font.family: Style.font.family
-          font.pixelSize: Style.font.body
-        }
+      TextControl {
+        text: strings.t("fullscreen")
+        onClicked: root.fullScreen = true
       }
     }
   }
@@ -225,20 +252,21 @@ BarWidget {
         running: theater.visible
         fullScreen: true
         effectName: root.effect
-        demo: root.demo
         spectrum: root.spectrum
       }
 
-      Controls.Button {
+      AudioStatus {}
+
+      TextControl {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: Style.space(18)
         focusPolicy: Qt.NoFocus
-        text: strings.t("switchEffect").arg(strings.t(root.effect))
+        text: strings.t("switchEffect")
         onClicked: root.nextEffect()
       }
 
-      Controls.Button {
+      TextControl {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: Style.space(18)
