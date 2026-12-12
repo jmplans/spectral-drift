@@ -16,7 +16,7 @@ BarWidget {
   property bool popupOpen: false
   property bool fullScreen: false
   property bool demo: true
-  readonly property var effects: ["tunnel", "clouds", "aurora", "bioluminescence", "gravityWell"]
+  readonly property var effects: ["tunnel", "clouds", "aurora", "bioluminescence", "gravityWell", "christmasSnow"]
   property int effectIndex: 0
   readonly property string effect: effects[effectIndex]
 

@@ -19,6 +19,11 @@ Rectangle {
   property real bassFloor: 0
   property real pulse: 0
   property real lastKick: -1
+  property var snowflakes: []
+  property real snowTime: -1
+  property real snowRateCarry: 0
+  property real snowKick: -1
+  property real snowEnergy: 0
 
   onRunningChanged: {
     rings = []
@@ -27,7 +32,17 @@ Rectangle {
     bassFloor = 0
     pulse = 0
     lastKick = -1
+    snowTime = -1
+    snowKick = -1
     if (running) canvas.requestPaint()
+  }
+
+  onEffectNameChanged: {
+    snowflakes = []
+    snowTime = -1
+    snowRateCarry = 0
+    snowKick = -1
+    snowEnergy = 0
   }
 
   function average(bands, first, end) {
@@ -271,6 +286,157 @@ Rectangle {
     }
   }
 
+  function paintPine(ctx, x, ground, size, lit, glow) {
+    const spread = size * 0.29
+    ctx.fillStyle = "#17222c"
+    ctx.fillRect(x - size * 0.035, ground - size * 0.2, size * 0.07, size * 0.2)
+
+    for (let tier = 2; tier >= 0; tier--) {
+      const top = ground - size * (1 - tier * 0.23)
+      const base = top + size * (0.43 + tier * 0.014)
+      const branch = spread * (0.57 + tier * 0.21)
+      ctx.fillStyle = lit ? "#103a37" : "#193746"
+      ctx.beginPath()
+      ctx.moveTo(x, top)
+      ctx.lineTo(x + branch * 0.68, base - size * 0.07)
+      ctx.lineTo(x + branch, base)
+      ctx.quadraticCurveTo(x, base + size * 0.075, x - branch, base)
+      ctx.lineTo(x - branch * 0.64, base - size * 0.09)
+      ctx.fill()
+
+      ctx.fillStyle = lit ? "#b1d1da" : "#547684"
+      ctx.beginPath()
+      ctx.moveTo(x, top)
+      ctx.lineTo(x + branch * 0.7, base - size * 0.07)
+      ctx.quadraticCurveTo(x + branch * 0.23, base - size * 0.04, x, base - size * 0.15)
+      ctx.quadraticCurveTo(x - branch * 0.38, base - size * 0.05, x - branch * 0.64, base - size * 0.09)
+      ctx.fill()
+
+      if (!lit) continue
+      for (let bulb = -1; bulb <= 1; bulb++) {
+        const lightX = x + bulb * branch * 0.53
+        const lightY = base + size * (0.014 - Math.abs(bulb) * 0.018)
+        const shine = ctx.createRadialGradient(lightX, lightY, 0, lightX, lightY, size * 0.072)
+        shine.addColorStop(0, Qt.rgba(1, 0.69, 0.32, glow))
+        shine.addColorStop(1, "transparent")
+        ctx.fillStyle = shine
+        ctx.fillRect(lightX - size * 0.072, lightY - size * 0.072, size * 0.144, size * 0.144)
+        ctx.fillStyle = "#fff3c7"
+        ctx.fillRect(lightX - size * 0.006, lightY - size * 0.006, size * 0.012, size * 0.012)
+      }
+    }
+  }
+
+  function paintChristmasSnow(ctx, width, height, time) {
+    const ground = height * 0.74
+    const sky = ctx.createLinearGradient(0, 0, 0, ground)
+    sky.addColorStop(0, "#08132b")
+    sky.addColorStop(0.58, "#234563")
+    sky.addColorStop(1, "#7099ad")
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, width, height)
+
+    const moonX = width * 0.72
+    const moonY = height * 0.2
+    const moonRadius = height * 0.055
+    const moonlight = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, moonRadius * 4)
+    moonlight.addColorStop(0, "#d6f1ec")
+    moonlight.addColorStop(0.24, "#91b8c7")
+    moonlight.addColorStop(1, "transparent")
+    ctx.fillStyle = moonlight
+    ctx.fillRect(0, 0, width, ground)
+    ctx.fillStyle = "#ecf8ef"
+    ctx.beginPath()
+    ctx.arc(moonX, moonY, moonRadius, 0, Math.PI * 2)
+    ctx.fill()
+
+    const unit = Math.min(height, width * 0.8)
+    for (let i = 0; i <= 12; i++) {
+      const size = unit * (0.16 + (i * 7 % 11) * 0.014)
+      paintPine(ctx, width * i / 12, ground + size * 0.08, size, false, 0)
+    }
+
+    const snow = ctx.createLinearGradient(0, ground, 0, height)
+    snow.addColorStop(0, "#abcbd6")
+    snow.addColorStop(0.5, "#6f9bb6")
+    snow.addColorStop(1, "#375879")
+    ctx.fillStyle = snow
+    ctx.beginPath()
+    ctx.moveTo(0, ground)
+    ctx.bezierCurveTo(width * 0.25, ground - height * 0.095,
+      width * 0.64, ground + height * 0.1, width, ground - height * 0.035)
+    ctx.lineTo(width, height)
+    ctx.lineTo(0, height)
+    ctx.fill()
+
+    const latest = rings[rings.length - 1]
+    const energy = latest ? Math.min(1, Math.max(latest.bass, latest.mid) * 1.65)
+      * Math.exp(-4 * (time - latest.born)) : 0
+    const elapsed = snowTime < 0 ? 0 : Math.min(0.05, time - snowTime)
+    snowTime = time
+    snowEnergy += (energy - snowEnergy) * Math.min(1, elapsed * 6)
+    const gust = lastKick < 0 ? 0 : Math.exp(-3 * (time - lastKick))
+    const glow = 0.4 + 0.35 * snowEnergy + 0.2 * gust
+
+    const trees = [[0.12, 0.87, 0.48], [0.28, 0.8, 0.3], [0.52, 0.88, 0.57], [0.88, 0.83, 0.43]]
+    for (const tree of trees) {
+      const x = width * tree[0]
+      const y = height * tree[1]
+      const size = unit * tree[2]
+      ctx.save()
+      ctx.translate(x, y + size * 0.045)
+      ctx.scale(1, 0.24)
+      const reflection = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.45)
+      reflection.addColorStop(0, Qt.rgba(1, 0.77, 0.45, glow * 0.65))
+      reflection.addColorStop(1, "transparent")
+      ctx.fillStyle = reflection
+      ctx.fillRect(-size * 0.45, -size * 0.45, size * 0.9, size * 0.9)
+      ctx.restore()
+      paintPine(ctx, x, y, size, true, glow)
+    }
+
+    const firstFrame = snowflakes.length === 0
+    snowRateCarry += elapsed * (24 + snowEnergy * 44)
+    let spawn = Math.floor(snowRateCarry)
+    snowRateCarry -= spawn
+    if (snowKick !== lastKick) {
+      snowKick = lastKick
+      if (lastKick >= 0) spawn += 22
+    }
+    if (firstFrame) spawn += 80
+    for (let i = 0; i < spawn && snowflakes.length < 420; i++) {
+      snowflakes.push({
+        x: Math.random() * 1.35 - 0.3,
+        y: firstFrame ? Math.random() : -Math.random() * 0.14,
+        depth: 0.2 + Math.random() * 0.8
+      })
+    }
+
+    const speed = 0.13 + snowEnergy * 0.44 + gust * 0.14
+    const angle = Math.min(40, snowEnergy * 37 + gust * 14) * Math.PI / 180
+    const fall = speed * Math.cos(angle)
+    const drift = speed * Math.sin(angle)
+    for (let i = snowflakes.length - 1; i >= 0; i--) {
+      const flake = snowflakes[i]
+      flake.x += drift * flake.depth * elapsed * height / width
+      flake.y += fall * flake.depth * elapsed
+      if (flake.y > 1.02 || flake.x > 1.02) {
+        snowflakes.splice(i, 1)
+        continue
+      }
+      const x = flake.x * width
+      const y = flake.y * height
+      const radius = Math.max(0.6, unit * 0.006 * flake.depth)
+      ctx.strokeStyle = Qt.rgba(0.87, 0.96, 1, 0.28 + flake.depth * 0.66)
+      ctx.lineWidth = radius * 2
+      ctx.lineCap = "round"
+      ctx.beginPath()
+      ctx.moveTo(x - drift * height * 0.024 * flake.depth, y - fall * height * 0.024 * flake.depth)
+      ctx.lineTo(x, y + 0.1)
+      ctx.stroke()
+    }
+  }
+
   function paintGravityWell(ctx, width, height, time) {
     const extent = Math.min(width, height)
     const centerX = width * 0.5
@@ -412,6 +578,11 @@ Rectangle {
       }
       if (tunnel.effectName === "bioluminescence") {
         paintBioluminescence(ctx, width, height, time)
+        ctx.restore()
+        return
+      }
+      if (tunnel.effectName === "christmasSnow") {
+        paintChristmasSnow(ctx, width, height, time)
         ctx.restore()
         return
       }

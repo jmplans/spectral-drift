@@ -5,7 +5,7 @@
   "version": "1.9.3",
   "author": "jmp",
   "license": "MIT",
-  "description": "A music visualizer with fading spectrum trails and five effects",
+  "description": "A music visualizer with fading spectrum trails and six effects",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
   "barWidget": {
